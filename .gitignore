@@ -1,0 +1,14 @@
+node_modules
+dist
+test-results
+playwright-report
+.vercel
+*.log
+.env*
+.DS_Store
+
+# local planning notes and design references (not part of the app)
+/idea.md
+/design.md
+/Life Hub*.md
+/MoneyTracker UI Design Board.png
