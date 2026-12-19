@@ -1,7 +1,8 @@
 // Flexible CSV import and lossless CSV/JSON export.
 import { detectDelimiter, parseDelimited, toCSV } from './csv'
 import { isoDate, makeTs, time24 } from './dates'
-import type { Period, Rec, RecordType } from './types'
+import { newId } from './ids'
+import type { Rec, RecordType } from './types'
 
 export const FIELDS = ['date', 'time', 'amount', 'note', 'category', 'type', 'debit', 'credit'] as const
 export type Field = (typeof FIELDS)[number]
@@ -9,6 +10,8 @@ export type Mapping = Record<Field, number> // column index, -1 = not mapped
 
 const OWN_HEADERS = ['type', 'date', 'time', 'amount', 'note', 'category', 'id']
 const CUSTOM = 'custom:'
+// trip fields travel in our own export only
+const TRIP_HEADERS = ['trip_id', 'paid_separately', 'foreign']
 
 export interface Table {
   rows: string[][]
@@ -246,9 +249,6 @@ export interface ParseResult {
   empty: number
 }
 
-export const newId = () =>
-  globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-
 export function parseRows(table: Table, map: Mapping, options: ImportOptions): ParseResult {
   const records: Rec[] = []
   const errors: RowError[] = []
@@ -333,12 +333,20 @@ export function parseRows(table: Table, map: Mapping, options: ImportOptions): P
     const text = (i: number) => (table.own ? unguard(row[i] ?? '') : cellAt(row, i))
     const custom: [string, string][] = []
     table.headers.forEach((header, i) => {
-      if (mapped.has(i) || i === idColumn) return
+      if (mapped.has(i) || i === idColumn || (table.own && TRIP_HEADERS.includes(header))) return
       const value = text(i)
       if (!value) return
       const name = header.startsWith(CUSTOM) ? header.slice(CUSTOM.length) : header
       custom.push([name, value])
     })
+    const trip: Partial<Rec> = {}
+    if (table.own) {
+      const [tripId, separate, foreign] = TRIP_HEADERS.map((h) => row[table.headers.indexOf(h)] ?? '')
+      if (tripId) trip.tripId = tripId
+      if (separate === 'yes') trip.countsInPlan = false
+      const [code, amount, rate] = foreign.split(' ')
+      if (rate) trip.foreign = { code, amount: Number(amount), rate: Number(rate) }
+    }
     const note = map.note >= 0 ? text(map.note) : ''
     const category = map.category >= 0 ? text(map.category) : ''
     records.push({
@@ -348,6 +356,7 @@ export function parseRows(table: Table, map: Mapping, options: ImportOptions): P
       paise,
       note,
       ...(category ? { category } : {}),
+      ...trip,
       ...(custom.length ? { custom: Object.fromEntries(custom) } : {}),
     })
   }
@@ -359,6 +368,7 @@ export const contentKey = (r: Rec) =>
   JSON.stringify([
     r.type, r.ts, r.paise, r.note, r.category ?? '',
     Object.entries(r.custom ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
+    r.tripId ?? '', r.countsInPlan !== false,
   ])
 
 export interface ImportPlan {
@@ -397,6 +407,7 @@ export function planImport(incoming: Rec[], existing: Rec[], mode: 'add' | 'repl
 // ---- export ----
 export function exportCSV(records: Rec[]): string {
   const names = [...new Set(records.flatMap((r) => Object.keys(r.custom ?? {})))]
+  const trips = records.some((r) => r.tripId || r.foreign || r.countsInPlan === false) ? TRIP_HEADERS : []
   const rows = [...records]
     .sort((a, b) => a.ts - b.ts)
     .map((r) => [
@@ -407,27 +418,10 @@ export function exportCSV(records: Rec[]): string {
       guard(r.note),
       guard(r.category ?? ''),
       r.id,
+      ...(trips.length
+        ? [r.tripId ?? '', r.countsInPlan === false ? 'yes' : '', r.foreign ? `${r.foreign.code} ${r.foreign.amount} ${r.foreign.rate}` : '']
+        : []),
       ...names.map((n) => guard(r.custom && Object.hasOwn(r.custom, n) ? r.custom[n] : '')),
     ])
-  return toCSV([[...OWN_HEADERS, ...names.map((n) => CUSTOM + n)], ...rows])
-}
-
-export const exportJSON = (records: Rec[], extra: { period: Period; name: string }) =>
-  JSON.stringify({ app: 'expense-tracker', version: 1, ...extra, records }, null, 2)
-
-export function parseJSON(text: string): ParseResult & { period?: Period; name?: string } {
-  const data = JSON.parse(text.replace(/^\uFEFF/, ''))
-  if (data?.app !== 'expense-tracker' || !Array.isArray(data.records)) throw new Error('Not an Expense Tracker backup')
-  const records: Rec[] = []
-  const errors: RowError[] = []
-  data.records.forEach((r: Rec, i: number) => {
-    const ok =
-      r && typeof r.id === 'string' && (r.type === 'expense' || r.type === 'fund') &&
-      Number.isFinite(r.ts) && Number.isSafeInteger(r.paise) && r.paise > 0 && typeof r.note === 'string'
-    if (ok) records.push(r)
-    else errors.push({ row: i + 1, message: 'Record is damaged' })
-  })
-  const iso = /^\d{4}-\d{2}-\d{2}$/
-  const period = iso.test(data.period?.start) && iso.test(data.period?.end) ? (data.period as Period) : undefined
-  return { records, errors, empty: 0, period, name: typeof data.name === 'string' ? data.name : undefined }
+  return toCSV([[...OWN_HEADERS, ...trips, ...names.map((n) => CUSTOM + n)], ...rows])
 }

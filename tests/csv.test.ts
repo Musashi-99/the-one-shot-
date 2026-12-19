@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { isoDate, makeTs, time24 } from '../src/lib/dates'
 import {
-  contentKey, exportCSV, exportJSON, guessMapping, guessOptions, parseAmount, parseDate, parseJSON,
+  contentKey, exportCSV, guessMapping, guessOptions, parseAmount, parseDate,
   parseRows, planImport, readTable,
 } from '../src/lib/importer'
-import { DEFAULT_PERIOD, type Rec } from '../src/lib/types'
+import type { Rec } from '../src/lib/types'
 
 const run = (text: string) => {
   const table = readTable(text)
@@ -136,11 +136,5 @@ describe('round trip', () => {
   it('foreign "id" columns are never trusted', () => {
     const out = run('id,date,amount\n1,15/12/2026,5\n')
     expect(out.records[0]).toMatchObject({ id: '', custom: { id: '1' } })
-  })
-  it('JSON', () => {
-    const back = parseJSON(exportJSON(full, { period: DEFAULT_PERIOD, name: 'A' }))
-    expect(sorted(back.records)).toEqual(sorted(full))
-    expect(back.period).toEqual(DEFAULT_PERIOD)
-    expect(() => parseJSON('{"x":1}')).toThrow()
   })
 })

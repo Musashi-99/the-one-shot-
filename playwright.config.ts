@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 40_000,
-  workers: 3,
+  workers: 4,
+  fullyParallel: true,
   use: {
     baseURL: 'http://localhost:4173',
     channel: process.env.PW_CHANNEL ?? 'msedge',

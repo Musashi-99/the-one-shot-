@@ -41,3 +41,17 @@ export const fmtFull = (day: number) => `${fmtDay(day)} ${new Date(day * DAY_MS)
 export const fmtDateTime = (ts: number) => `${fmtDay(dayOf(ts))}, ${fmtTime(ts)}`
 /** Current time floored to seconds, so exports round-trip exactly. */
 export const nowSeconds = () => Math.floor(Date.now() / 1000) * 1000
+
+export const isoDay = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
+/** 0 = Sunday */
+export const weekday = (day: number) => new Date(day * DAY_MS).getUTCDay()
+/** 'YYYY-MM-DD' + 'HH:mm' (IST) to a timestamp. */
+export const fromInputs = (date: string, time = '00:00') => {
+  const [y, m, d] = date.split('-').map(Number)
+  const [h, min] = time.split(':').map(Number)
+  return makeTs(y, m, d, h, min)
+}
+export const inputTime = (ts: number) => time24(ts).slice(0, 5)
+/** "Today", "Yesterday", "Tomorrow" or "12 Dec" */
+export const relativeDay = (day: number, today: number) =>
+  day === today ? 'Today' : day === today - 1 ? 'Yesterday' : day === today + 1 ? 'Tomorrow' : fmtDay(day)

@@ -2,6 +2,9 @@
 import { dayFromISO, dayOf } from './dates'
 import type { Period, Rec } from './types'
 
+/** Trip spends marked "Paid separately" never touch the pocket money. */
+export const inPlan = (recs: Rec[]) => recs.filter((r) => r.countsInPlan !== false && !r.deletedAt)
+
 export const sum = (recs: Rec[]) => recs.reduce((total, r) => total + r.paise, 0)
 
 export function periodInfo(period: Period) {
@@ -10,7 +13,8 @@ export function periodInfo(period: Period) {
   return { startDay, totalDays, endDay: startDay + totalDays - 1 }
 }
 
-export function summarize(records: Rec[], period: Period, now: number) {
+export function summarize(all: Rec[], period: Period, now: number) {
+  const records = inPlan(all)
   const { startDay, totalDays, endDay } = periodInfo(period)
   const today = dayOf(now)
   const todayIdx = today - startDay // 8.2: 0 on the first day, negative before it
@@ -46,7 +50,8 @@ export function summarize(records: Rec[], period: Period, now: number) {
 }
 
 /** 8.5: what was left of day `d`'s limit. For today this equals the hero number. */
-export function dayLimit(records: Rec[], period: Period, d: number) {
+export function dayLimit(all: Rec[], period: Period, d: number) {
+  const records = inPlan(all)
   const { startDay, totalDays } = periodInfo(period)
   let fundsToEnd = 0
   let spentBefore = 0
@@ -80,7 +85,8 @@ export interface WeekNode {
 }
 
 /** 8.7 + 8.8: Week -> Day -> Spends. Out-of-period spends go to the first / last day. */
-export function buildTree(records: Rec[], period: Period, now: number): WeekNode[] {
+export function buildTree(all: Rec[], period: Period, now: number): WeekNode[] {
+  const records = inPlan(all)
   const { startDay, totalDays } = periodInfo(period)
   const todayIdx = dayOf(now) - startDay
   const byDay = new Map<number, Rec[]>()

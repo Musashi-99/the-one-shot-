@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dayOf, makeTs } from '../src/lib/dates'
 import { buildTree, dayLimit, inr, summarize, toPaise } from '../src/lib/money'
 import { buildReport } from '../src/lib/report'
-import { legacyRecords } from '../src/lib/store'
+import { legacyRecords } from '../src/db/legacy'
 import { DEFAULT_PERIOD as P, type Rec } from '../src/lib/types'
 
 const rec = (type: Rec['type'], rupees: number, ts: number, note = 'x'): Rec => ({

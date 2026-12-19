@@ -1,5 +1,5 @@
 // Service worker: keep a full copy of the app so it opens with no network.
-const CACHE = 'expense-tracker-__VERSION__'
+const CACHE = 'life-hub-__VERSION__'
 const FILES = __FILES__
 
 self.addEventListener('install', (event) => {

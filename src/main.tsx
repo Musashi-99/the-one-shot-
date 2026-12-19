@@ -1,12 +1,14 @@
-import '@fontsource-variable/plus-jakarta-sans'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App'
+import { BrowserRouter } from 'react-router'
+import Shell from './app/Shell'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <Shell />
+    </BrowserRouter>
   </StrictMode>,
 )
 

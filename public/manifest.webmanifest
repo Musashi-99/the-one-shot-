@@ -1,7 +1,7 @@
 {
-  "name": "Expense Tracker",
-  "short_name": "Expenses",
-  "description": "Know how much you can spend today.",
+  "name": "Life Hub",
+  "short_name": "Life Hub",
+  "description": "Money, notes, tasks and trips. Offline and private.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

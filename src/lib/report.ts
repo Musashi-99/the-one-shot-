@@ -1,11 +1,11 @@
 import { dayOf, fmtDay, fmtFull } from './dates'
-import { buildTree, inr, inrFixed, summarize } from './money'
+import { buildTree, inPlan, inr, inrFixed, summarize } from './money'
 import type { Period, Rec } from './types'
 
 /** Report text (spec 11.4), used by Copy report and Send on WhatsApp. */
 export function buildReport(records: Rec[], period: Period, now: number): string {
   const s = summarize(records, period, now)
-  const todays = records
+  const todays = inPlan(records)
     .filter((r) => r.type === 'expense' && dayOf(r.ts) === s.today)
     .sort((a, b) => b.ts - a.ts)
   const lines = [
