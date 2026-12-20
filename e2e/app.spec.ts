@@ -337,6 +337,74 @@ test('works offline, including a reload of a deep link', async ({ page, context 
   await expect(page.getByText('Nothing planned for today')).toBeVisible()
 })
 
+test('sync: two devices end up with the same data, and only ciphertext is uploaded', async ({ browser }) => {
+  let stored = ''
+  const uploads: string[] = []
+  const gist = () => ({ id: 'g1', created_at: '2026-12-20', files: { 'life-hub-sync.json': { content: stored, truncated: false, raw_url: '' } } })
+  async function device(time: string) {
+    const context = await browser.newContext({ serviceWorkers: 'block' })
+    await context.route('https://api.github.com/**', async (route) => {
+      const request = route.request()
+      if (request.method() === 'POST' || request.method() === 'PATCH') {
+        stored = (request.postDataJSON() as { files: Record<string, { content: string }> }).files['life-hub-sync.json'].content
+        uploads.push(stored)
+      }
+      const list = new URL(request.url()).pathname === '/gists' && request.method() === 'GET'
+      await route.fulfill({ json: list ? (stored ? [gist()] : []) : gist(), headers: { 'access-control-allow-origin': '*' } })
+    })
+    const page = await context.newPage()
+    await page.clock.setFixedTime(new Date(time))
+    await page.goto('/')
+    return page
+  }
+  async function connect(page: Page, passphrase: string) {
+    await page.goto('/settings')
+    await page.getByLabel('GitHub token').fill('test-token')
+    await page.getByLabel('Sync passphrase').fill(passphrase)
+    await page.getByRole('button', { name: 'Turn on sync' }).click()
+  }
+  const syncNow = async (page: Page) => {
+    await page.goto('/settings')
+    await page.getByRole('button', { name: 'Sync now' }).click()
+    await expect(page.getByTestId('sync-status')).toContainText('Last synced')
+  }
+
+  const laptop = await device('2026-12-20T10:00:00+05:30')
+  await addMoney(laptop, '5000')
+  await connect(laptop, 'correct horse battery')
+  await expect(laptop.getByRole('button', { name: 'Sync now' })).toBeVisible()
+  expect(stored).not.toContain('Starting money')
+
+  const phone = await device('2026-12-20T10:05:00+05:30')
+  await connect(phone, 'wrong passphrase')
+  await expect(phone.getByRole('alert')).toContainText('passphrase does not match')
+  await connect(phone, 'correct horse battery')
+  await expect(phone.getByRole('button', { name: 'Sync now' })).toBeVisible()
+  await tab(phone, 'Money')
+  await expect(phone.getByTestId('hero-amount')).toHaveText('₹5,000')
+
+  // an expense on the phone reaches the laptop
+  await capture(phone, '250 lunch')
+  await sheet(phone).getByRole('button', { name: /Looks like an expense/ }).click()
+  await sheet(phone).getByRole('button', { name: 'Add expense' }).click()
+  await syncNow(phone)
+  await syncNow(laptop)
+  await tab(laptop, 'Money')
+  await expect(laptop.getByTestId('hero-amount')).toHaveText('₹4,750')
+
+  // and deleting it on the laptop removes it from the phone
+  await laptop.clock.setFixedTime(new Date('2026-12-20T10:10:00+05:30'))
+  await laptop.getByRole('button', { name: /Sun, 20 Dec/ }).isVisible()
+  await laptop.getByRole('button', { name: 'Delete lunch' }).click()
+  await syncNow(laptop)
+  await syncNow(phone)
+  await tab(phone, 'Money')
+  await expect(phone.getByTestId('hero-amount')).toHaveText('₹5,000')
+  expect(uploads.every((u) => !u.includes('lunch'))).toBe(true)
+  await laptop.context().close()
+  await phone.context().close()
+})
+
 const SCREENS = [
   '/', '/money', '/money/analytics', '/notes', '/notes/inbox', '/notes/n1', '/tasks', '/tasks?view=upcoming', '/tasks?view=waiting',
   '/trips', '/trips/goa', '/trips/goa/itinerary', '/trips/goa/packing', '/trips/goa/bookings', '/trips/goa/budget', '/trips/goa/journal',

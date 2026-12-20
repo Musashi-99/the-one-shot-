@@ -153,6 +153,8 @@ export interface Settings {
   /** optional daily limit: spread the money over these dates */
   dailyPlan?: Period
   theme: 'system' | 'light' | 'dark'
+  /** when the name or daily limit last changed, for sync */
+  sharedAt?: number
   /** set once the switch to the light look has been applied */
   lightLook?: boolean
   reminders: boolean

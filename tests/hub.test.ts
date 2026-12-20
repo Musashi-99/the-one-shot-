@@ -9,6 +9,7 @@ import { parseCapture } from '../src/lib/parse'
 import { search } from '../src/lib/search'
 import { completeTask, dueCount, nextDay, todayView, upcoming } from '../src/lib/tasks'
 import { countdown, fromForeign, tripBudget, tripStatus } from '../src/lib/trips'
+import { fingerprint, mergeCopies } from '../src/db/merge'
 import { emptyTables, type Rec, type Settings, type Task, type Trip } from '../src/lib/types'
 
 const NOW = makeTs(2026, 12, 20, 10) // a Sunday
@@ -100,6 +101,32 @@ describe('repeat logic', () => {
     expect(ics).toContain('DTSTART:20261221T130000Z')
     expect(ics).toContain('SUMMARY:Call\\, Ravi')
     expect(taskICS(task({ dueAt: makeTs(2026, 12, 31) }), NOW)).toContain('DTEND;VALUE=DATE:20270101')
+  })
+})
+
+describe('sync merge', () => {
+  const copy = (rows: Rec[], gone = {}, sharedAt = 0, name = '') => {
+    const tables = emptyTables()
+    tables.money = rows
+    return { tables, gone, shared: { name, sharedAt } }
+  }
+  const at = (id: string, updatedAt: number, extra: Partial<Rec> = {}) => ({ ...spend(id, 10), updatedAt, ...extra })
+  const ids = (c: ReturnType<typeof copy>) => c.tables.money.map((r) => [r.id, r.updatedAt])
+
+  it('keeps both sides and lets the newest change win, deletions included', () => {
+    const merged = mergeCopies(copy([at('a', 5), at('mine', 1)]), copy([at('a', 9, { deletedAt: NOW }), at('theirs', 2)]), NOW)
+    expect(ids(merged)).toEqual([['a', 9], ['mine', 1], ['theirs', 2]])
+    expect(merged.tables.money[0].deletedAt).toBe(NOW)
+  })
+  it('does not bring back rows removed for good, and drops an expired Trash', () => {
+    const merged = mergeCopies(copy([], { x: 50 }), copy([at('x', 40), at('old', 1, { deletedAt: 1 })]), NOW)
+    expect(merged.tables.money).toEqual([])
+    expect(merged.gone).toEqual({ x: 50 })
+  })
+  it('takes the newer name and is stable when nothing differs', () => {
+    const a = copy([at('b', 1), at('a', 1)], {}, 1, 'old')
+    expect(mergeCopies(a, copy([], {}, 2, 'new'), NOW).shared.name).toBe('new')
+    expect(fingerprint(mergeCopies(a, a, NOW))).toBe(fingerprint(a))
   })
 })
 

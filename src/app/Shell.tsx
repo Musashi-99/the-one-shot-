@@ -3,7 +3,7 @@ import { House, Notebook, Plane, Plus, SquareCheck, Wallet } from 'lucide-react'
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router'
 import { dueCount } from '../lib/tasks'
-import { getState, init, useStore } from '../db/store'
+import { getState, init, SYNC_KEY, useStore } from '../db/store'
 import Home from '../modules/home/Home'
 import Lock from './Lock'
 import { EntrySheet } from './money-ui'
@@ -65,6 +65,8 @@ export default function Shell() {
     void init().then(() => {
       setLocked(Boolean(getState().settings.lock))
       setReady(true)
+      // the sync code is only downloaded by people who use it
+      if (localStorage.getItem(SYNC_KEY)) void import('../db/sync').then((sync) => sync.startSync())
     })
     const failed = () => toast('Could not save. Please try again.')
     window.addEventListener('lh-save-failed', failed)

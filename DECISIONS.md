@@ -5,6 +5,7 @@ Short record of choices made while building Life Hub, and why.
 ## Architecture
 
 - **Frontend only.** Static site, no backend, login, API routes or environment variables.
+- **Sync without a server.** An optional private Gist in the user's GitHub account holds one encrypted copy (gzip, then AES-GCM with a PBKDF2 key from a passphrase). Rows merge by id, newest change wins; permanent deletions are remembered by id. It needs no service beyond GitHub, at the cost of creating a token on each device. The sync code is downloaded only when sync is on.
 - **Storage.** Dexie over IndexedDB, accessed only through `src/db`. Rows are cached in memory and read with `useSyncExternalStore`; `BroadcastChannel` keeps open tabs in step. If IndexedDB is unavailable the app runs from memory.
 - **Deletes are soft.** Items stay in Trash for 30 days.
 - **Own service worker.** Generated at build time by a small plugin in `vite.config.ts`.
@@ -46,7 +47,7 @@ Short record of choices made while building Life Hub, and why.
 - Photo notes and zip export (notes export as CSV, everything as JSON)
 - Habits
 - Drag-to-reorder
-- Push notifications and sync, which would need a server
+- Push notifications, which would need a server
 
 ## Verification limits
 

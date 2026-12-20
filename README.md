@@ -2,7 +2,7 @@
 
 Money, notes, tasks and trips in one phone-first app. It works offline, installs to your Home Screen, and keeps every byte on your own device. All amounts are in Indian rupees (₹).
 
-No account. No server. No tracking.
+No server of its own and no tracking. Sync between your devices is optional.
 
 <p>
   <img src="docs/screenshots/home.png" width="240" alt="Home: money left today, tasks due and the next trip booking">
@@ -11,6 +11,10 @@ No account. No server. No tracking.
 </p>
 
 ## Features
+
+### Sync across laptop and phone
+- Optional, through a private Gist in your own GitHub account
+- Encrypted on your device before upload
 
 ### Money
 - An optional daily spending limit: pick your own dates and it recalculates from what is left
@@ -101,7 +105,7 @@ Install first, then add your data. On iPhone the Home Screen app has its own sto
 
 ## Your data and backups
 
-Everything is stored in your browser (IndexedDB) on that one device. Clearing site data or losing the phone loses it, and it does not sync between devices.
+Everything is stored in your browser (IndexedDB) on that one device. Clearing site data or losing the device loses it unless you have turned on sync or saved a backup.
 
 - **Settings → Export everything (JSON)** saves a full backup.
 - **Settings → Import backup or CSV** restores it on any device.
@@ -109,6 +113,22 @@ Everything is stored in your browser (IndexedDB) on that one device. Clearing si
 - Data is tied to the site address, so keep using the same URL.
 
 The optional PIN lock keeps casual snoopers out. It does not encrypt the data.
+
+## Sync your laptop and phone
+
+Do this once on each device:
+
+1. Open the app → **Settings → Sync between devices → Create the token on GitHub**.
+2. On GitHub, keep only the **gist** permission ticked, create the token and copy it.
+3. Paste the token, choose a passphrase (8 or more characters) and press **Turn on sync**.
+
+Use the same passphrase on both devices. The app then syncs when you open it, after each change and every minute while open.
+
+- The newest change to an item wins. Deletions carry over.
+- Money entries, notes, tasks, trips, your name and the daily limit sync. Theme and PIN stay on each device.
+- The token and passphrase are saved on the device. A gist token can read and change all your gists, so revoke it on GitHub if a device is lost.
+- If you forget the passphrase, turn sync off, delete the "Life Hub sync" gist on GitHub and turn sync on again.
+- **Reset app** clears only that device and turns its sync off.
 
 ## Project layout
 

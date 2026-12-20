@@ -7,6 +7,7 @@ import { allTables, resetApp, TRASH_DAYS, updateSettings, useStore } from '../..
 import { downloadFile } from '../../app/files'
 import { hashPin } from '../../app/Lock'
 import { toast } from '../../app/overlay'
+import SyncSettings from './SyncSettings'
 import { PlanForm } from '../../app/PlanForm'
 import { Field, TopBar } from '../../app/ui'
 
@@ -50,12 +51,16 @@ export default function Settings() {
       <TopBar title="Settings" back="/" />
 
       <section className="tint-inbox rounded-2xl p-4">
-        <p className="mb-2 text-sm text-ink">Your data is saved only on this phone. Export a backup now and then.</p>
+        <p className="mb-2 text-sm text-ink">Your data is saved on this device. Export a backup now and then.</p>
         <p className={`mb-2 text-xs font-semibold ${due ? '' : 'text-muted'}`}>
           Last backup: {days === null ? 'never' : days === 0 ? 'today' : `${days} ${days === 1 ? 'day' : 'days'} ago`}
         </p>
         <button className="btn btn-primary w-full" onClick={() => void backup()}>Back up now</button>
       </section>
+
+      <Group title="Sync between devices">
+        <SyncSettings />
+      </Group>
 
       <Group title="Appearance">
         <div className="segmented" role="group" aria-label="Theme">
@@ -109,7 +114,7 @@ export default function Settings() {
         </details>
         <details className="border-t border-line">
           <summary className="flex min-h-14 items-center">About</summary>
-          <p className="mb-2 text-sm text-muted">{APP_NAME}: money, notes, tasks and trips in one offline app. No account, no server, no tracking.</p>
+          <p className="mb-2 text-sm text-muted">{APP_NAME}: money, notes, tasks and trips in one offline app. No tracking. Sync is optional and encrypted.</p>
         </details>
         <button className="btn w-full border-t border-line text-expense" onClick={() => void reset()}>Reset app</button>
       </Group>

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { savedPlan } from '../lib/money'
 import { TABLE_NAMES, emptyTables, type Base, type Settings, type TableName, type Tables } from '../lib/types'
 import { legacyRecords } from './legacy'
+import type { Copy, Gone } from './merge'
 
 export type Row<T extends TableName> = Tables[T][number]
 export interface State {
@@ -16,6 +17,11 @@ export interface State {
 
 const SETTINGS_KEY = 'lh-settings'
 export const TRASH_DAYS = 30
+export const SYNC_KEY = 'lh-sync'
+const GONE_KEY = 'lh-gone'
+
+/** Tell sync (when it is on) that there is something new to send. */
+const changed = () => window.dispatchEvent(new Event('lh-changed'))
 
 const defaults = (): Settings => ({
   name: '', theme: 'light', reminders: true, hideAmounts: false,
@@ -58,6 +64,11 @@ const readJSON = (key: string): unknown => {
     return null
   }
 }
+const readGone = () => (readJSON(GONE_KEY) as Gone | null) ?? {}
+const writeGone = (gone: Gone) => localStorage.setItem(GONE_KEY, JSON.stringify(gone))
+/** Remember rows removed for good, so sync does not bring them back. */
+const forget = (ids: string[]) => ids.length && writeGone({ ...readGone(), ...Object.fromEntries(ids.map((id) => [id, Date.now()])) })
+
 const writeMirror = (s: Settings) => {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(s))
@@ -164,6 +175,7 @@ export function save<T extends TableName>(table: T, ...rows: Row<T>[]): Promise<
   const stamped = (rows as Base[]).map((r) => ({ ...r, createdAt: r.createdAt ?? now, updatedAt: now }))
   all[table] = upsert(all[table], stamped) as never
   publish()
+  changed()
   return persist((db) => db[table].bulkPut(stamped))
 }
 
@@ -176,11 +188,22 @@ export const restore = <T extends TableName>(table: T, ...rows: Row<T>[]) =>
 export function destroy(table: TableName, ...ids: string[]) {
   all[table] = (all[table] as Base[]).filter((r) => !ids.includes(r.id)) as never
   publish()
+  forget(ids)
+  changed()
   return persist((db) => db[table].bulkDelete(ids))
 }
 
 /** Swap in a whole new data set (restore "Replace all", or reset). All or nothing. */
-export async function replaceAll(tables: Tables) {
+export async function replaceAll(next: Tables) {
+  const gone = readGone()
+  const tables = emptyTables()
+  const dropped: string[] = []
+  for (const name of TABLE_NAMES) {
+    // a row brought back after being removed for good counts as a new change
+    tables[name] = (next[name] as Base[]).map((r) => (gone[r.id] ? { ...r, updatedAt: Date.now() } : r)) as never
+    const kept = new Set((next[name] as Base[]).map((r) => r.id))
+    dropped.push(...(all[name] as Base[]).filter((r) => !kept.has(r.id)).map((r) => r.id))
+  }
   const ok = await persist((db) =>
     db.transaction('rw', TABLE_NAMES.map((n) => db[n]), async () => {
       for (const name of TABLE_NAMES) {
@@ -190,24 +213,64 @@ export async function replaceAll(tables: Tables) {
     }),
   )
   if (ok) {
-    all = { ...emptyTables(), ...tables }
+    all = tables
     publish()
+    forget(dropped)
+    changed()
   }
   return ok
+}
+
+/** This device's data, in the shape sync compares. */
+export const localCopy = (): Copy => ({
+  tables: all,
+  gone: readGone(),
+  shared: { name: state.settings.name, dailyPlan: state.settings.dailyPlan, sharedAt: state.settings.sharedAt ?? 0 },
+})
+
+/** Take in a merged copy from sync. Change times are kept as they are. */
+export function applySync({ tables, gone, shared }: Copy) {
+  const puts: [TableName, Base[]][] = []
+  const deletes: [TableName, string[]][] = []
+  for (const name of TABLE_NAMES) {
+    const mine = new Map((all[name] as Base[]).map((r) => [r.id, r]))
+    const next = tables[name] as Base[]
+    const rows = next.filter((r) => mine.get(r.id)?.updatedAt !== r.updatedAt)
+    const kept = new Set(next.map((r) => r.id))
+    const ids = [...mine.keys()].filter((id) => !kept.has(id))
+    if (rows.length) puts.push([name, rows])
+    if (ids.length) deletes.push([name, ids])
+  }
+  writeGone(gone)
+  const newSettings = shared.sharedAt > (state.settings.sharedAt ?? 0)
+  if (!puts.length && !deletes.length && !newSettings) return Promise.resolve(true)
+  all = tables
+  const settings = newSettings ? { ...state.settings, ...shared, dailyPlan: shared.dailyPlan } : state.settings
+  writeMirror(settings)
+  publish({ settings })
+  return persist(async (db) => {
+    for (const [name, rows] of puts) await db[name].bulkPut(rows)
+    for (const [name, ids] of deletes) await db[name].bulkDelete(ids)
+    if (newSettings) await db.meta.put({ key: 'settings', value: settings })
+  })
 }
 
 /** Every row, including the Trash. Used by backups. */
 export const allTables = () => all
 
 export function updateSettings(patch: Partial<Settings>) {
-  const settings = { ...state.settings, ...patch }
+  const shared = 'name' in patch || 'dailyPlan' in patch
+  const settings = { ...state.settings, ...patch, ...(shared ? { sharedAt: Date.now() } : {}) }
+  if (shared) changed()
   writeMirror(settings)
   publish({ settings })
   return persist((db) => db.meta.put({ key: 'settings', value: settings }))
 }
 
 export async function resetApp() {
+  localStorage.removeItem(SYNC_KEY) // reset clears this device only
   await replaceAll(emptyTables())
+  localStorage.removeItem(GONE_KEY)
   for (const key of ['legacy-backup-v1', 'expenses-v1', 'funds-v1']) localStorage.removeItem(key)
   await updateSettings({ ...defaults(), dailyPlan: undefined, lock: undefined })
 }
