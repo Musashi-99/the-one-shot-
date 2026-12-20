@@ -136,7 +136,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
 export function Checkbox({ checked, label, onChange }: { checked: boolean; label: string; onChange(): void }) {
   return (
     <button type="button" role="checkbox" aria-checked={checked} aria-label={label} className="grid size-11 flex-none place-items-center" onClick={onChange}>
-      <span className={`grid size-6 place-items-center rounded-full border-[1.5px] transition-transform ${checked ? 'scale-105 border-bright bg-bright text-white' : 'border-muted'}`}>
+      <span className={`grid size-6 place-items-center rounded-full border-[1.5px] transition-transform ${checked ? 'scale-105 border-bright bg-bright text-[#06361d]' : 'border-muted'}`}>
         {checked && <Check size={15} strokeWidth={3} aria-hidden />}
       </span>
     </button>
@@ -146,8 +146,8 @@ export function Checkbox({ checked, label, onChange }: { checked: boolean; label
 export function Progress({ value, max, label, over, light }: { value: number; max: number; label: string; over?: boolean; light?: boolean }) {
   const ratio = max > 0 ? Math.min(1, value / max) : value > 0 ? 1 : 0
   return (
-    <div className={`h-2 overflow-hidden rounded-full ${light ? 'bg-white/25' : 'bg-line'}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
-      <div className={`bar ${over ? 'bg-expense' : light ? 'bg-white' : 'bg-bright'}`} style={{ width: `${ratio * 100}%` }} />
+    <div className={`h-2 overflow-hidden rounded-full ${light ? 'bg-black/10' : 'bg-line'}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
+      <div className={`bar ${over ? 'bg-expense' : light ? 'bg-current' : 'bg-bright'}`} style={{ width: `${ratio * 100}%` }} />
     </div>
   )
 }

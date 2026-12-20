@@ -20,6 +20,12 @@ const sheet = (page: Page) => page.getByRole('dialog')
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
 const settings = (page: Page) => page.goto('/settings')
 
+async function pickDark(page: Page) {
+  await settings(page)
+  await page.getByRole('button', { name: 'dark', exact: true }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+}
+
 async function capture(page: Page, text: string) {
   await page.getByRole('button', { name: 'Quick capture' }).click()
   await expect(sheet(page).getByRole('textbox', { name: 'Capture' })).toBeFocused()
@@ -342,6 +348,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(120_000)
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     await seed(page)
+    if (theme === 'dark') await pickDark(page)
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 })
       for (const path of SCREENS) {
@@ -382,9 +389,13 @@ test('readme screenshots', async ({ page }) => {
   await capture(page, '250 lunch')
   await shot('capture')
   await sheet(page).getByRole('button', { name: 'Close' }).click()
-  await page.emulateMedia({ colorScheme: 'dark' })
+  await pickDark(page)
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
   await shot('dark')
-  await page.emulateMedia({ colorScheme: 'light' })
+  await settings(page)
+  await page.getByRole('button', { name: 'light', exact: true }).click()
+  await page.goto('/')
   await page.setViewportSize({ width: 1280, height: 800 })
   await noSideScroll(page)
   await shot('desktop')

@@ -38,10 +38,10 @@ export default function Trips() {
               const b = tripBudget(trip, data.money, now)
               return (
                 <li key={trip.id}>
-                  <Link to={`/trips/${trip.id}`} className="press block rounded-[20px] p-4 text-white" style={{ background: COLORS[trip.color] ?? COLORS.blue }}>
+                  <Link to={`/trips/${trip.id}`} className="press block rounded-[20px] p-4 text-[#10231a]" style={{ background: COLORS[trip.color] ?? COLORS.blue }}>
                     <span className="flex items-start justify-between gap-2">
                       <span className="text-4xl leading-none" aria-hidden>{trip.emoji}</span>
-                      <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-medium">{countdown(trip, now)}</span>
+                      <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-medium">{countdown(trip, now)}</span>
                     </span>
                     <span className="mt-2 block truncate text-lg font-bold">{trip.name}</span>
                     <span className="block truncate text-[13px]">

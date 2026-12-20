@@ -43,7 +43,7 @@ function Swipe({ task, today, children }: { task: Task; today: number; children:
 
   return (
     <li className="relative overflow-hidden">
-      {offset > 0 && <span className="absolute inset-y-0 left-0 flex w-24 items-center justify-center bg-bright text-sm font-semibold text-white">Done</span>}
+      {offset > 0 && <span className="absolute inset-y-0 left-0 flex w-24 items-center justify-center bg-bright text-sm font-semibold text-[#06361d]">Done</span>}
       {offset < 0 && (
         <span className="absolute inset-y-0 right-0 flex">
           <button className="flex w-18 flex-col items-center justify-center bg-[#0f7f7f] text-[11px] text-white" onClick={() => { setOffset(0); void moveToDay(task, today + 1) }}>
@@ -241,7 +241,7 @@ export default function Tasks() {
       <div className="h-14" />
       <form onSubmit={add} className="quickadd">
         <input className="min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none" aria-label="Add a task" enterKeyHint="send" placeholder="Add a task… (try: email Ravi fri !)" value={quick} onChange={(e) => setQuick(e.target.value)} />
-        <button className="grid size-11 flex-none place-items-center rounded-full bg-brand text-on-brand" aria-label="Add" onPointerDown={(e) => e.preventDefault()}>
+        <button className="grid size-11 flex-none place-items-center rounded-full bg-accent text-on-accent" aria-label="Add" onPointerDown={(e) => e.preventDefault()}>
           <SendHorizontal size={18} aria-hidden />
         </button>
       </form>

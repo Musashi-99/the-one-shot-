@@ -83,7 +83,7 @@ export default function Home() {
   return (
     <>
       <header className="topbar">
-        <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[#0f3d2a] text-white">
+        <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-[#bbf7d0] text-[#0b3b22]">
           <Wallet size={20} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export default function Home() {
       )}
 
       <section className={`hero mt-4 ${over ? 'over' : ''}`} data-testid="hero">
-        <Wallet className="pointer-events-none absolute -right-5 -bottom-4 size-32 rotate-[-12deg] text-white/10" strokeWidth={1.25} aria-hidden />
+        <Wallet className="pointer-events-none absolute -right-5 -bottom-4 size-32 rotate-[-12deg] text-current opacity-10" strokeWidth={1.25} aria-hidden />
         <Link to="/money" className="absolute inset-0 z-0" aria-label="Open Money" />
         <div className="pointer-events-none relative">
           <div className="flex items-center justify-between gap-2">
@@ -143,7 +143,7 @@ export default function Home() {
             <>
               <p className="mt-1 text-[42px] leading-tight font-extrabold break-all" data-testid="hero-amount">{money(over ? -s.leftToday : Math.max(0, s.leftToday))}</p>
               <p className="mt-1 text-sm">Spent {money(s.spentToday)} of {money(s.allowance)} today</p>
-              <span className="mt-2 mb-3 inline-block rounded-full bg-black/25 px-3 py-1 text-xs font-medium">
+              <span className="mt-2 mb-3 inline-block rounded-full bg-white/70 px-3 py-1 text-xs font-medium">
                 {s.phase === 'after' ? 'Period over' : `${s.daysLeft} ${s.daysLeft === 1 ? 'day' : 'days'} to go`}
               </span>
               <Progress value={s.spentToday} max={s.allowance} label="Spent of today's limit" light />
@@ -247,17 +247,17 @@ export default function Home() {
       </section>
 
       {weekday(today) === 0 && hasData && (
-        <section className="mt-6 rounded-[20px] bg-[#0f3d2a] p-4 text-white">
+        <section className="mt-6 rounded-[20px] bg-[#dcfce7] p-4 text-[#0b3b22]">
           <h2 className="section-title mb-3">Weekly review</h2>
           <dl className="grid grid-cols-3 gap-2 text-center">
             {[['Spent', money(week.spent)], ['Tasks done', String(week.done)], ['Notes', String(week.notes)]].map(([k, v]) => (
               <div key={k} className="min-w-0">
                 <dd className="text-lg font-bold break-all">{v}</dd>
-                <dt className="text-[11px] text-white/80">{k}</dt>
+                <dt className="text-[11px]">{k}</dt>
               </div>
             ))}
           </dl>
-          <button className="btn mt-3 w-full bg-white text-[#0f3d2a]" onClick={async () => toast((await copyText(summary)) ? 'Copied!' : 'Copy blocked')}>
+          <button className="btn mt-3 w-full bg-white text-[#0b3b22]" onClick={async () => toast((await copyText(summary)) ? 'Copied!' : 'Copy blocked')}>
             <Copy size={18} aria-hidden /> Copy summary
           </button>
         </section>

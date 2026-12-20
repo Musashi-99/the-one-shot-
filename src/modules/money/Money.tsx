@@ -66,7 +66,7 @@ export default function Money() {
       </TopBar>
 
       <section className={`hero ${over ? 'over' : ''}`} data-testid="hero">
-        <Wallet className="pointer-events-none absolute -right-5 -bottom-4 size-32 rotate-[-12deg] text-white/10" strokeWidth={1.25} aria-hidden />
+        <Wallet className="pointer-events-none absolute -right-5 -bottom-4 size-32 rotate-[-12deg] text-current opacity-10" strokeWidth={1.25} aria-hidden />
         <div className="relative">
           <h2 className="caps">{!s.hasFunds ? 'Get started' : !plan ? (over ? 'Spent more than you had by' : 'Money left') : over ? "Over today's limit by" : 'Left to spend today'}</h2>
           {s.hasFunds && !plan ? (
@@ -126,7 +126,7 @@ export default function Money() {
 
       <div className="mt-4 grid grid-cols-4">
         <button className="action press" onClick={() => openEntry({ type: 'expense' })}>
-          <span className="bg-bright text-white shadow-[0_0_0_6px_var(--soft),0_8px_24px_rgb(15_61_42/0.25)]"><Plus size={24} aria-hidden /></span>
+          <span className="bg-bright text-[#06361d] shadow-[0_0_0_6px_var(--soft),0_8px_24px_rgb(34_197_94/0.25)]"><Plus size={24} aria-hidden /></span>
           Add expense
         </button>
         <button className="action press" onClick={() => openEntry({ type: 'fund' })}>

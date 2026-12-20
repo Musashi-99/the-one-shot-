@@ -71,7 +71,7 @@ export function AreaChart({ points, today }: { points: Point[]; today: number })
         {points.map((p, i) => (
           <span key={p.day} className="flex min-w-0 flex-1 justify-center text-[10px] text-muted">
             {(i === selected || (i % every === 0 && Math.abs(i - selected) >= every)) && (
-              <span className={`rounded-full px-1.5 whitespace-nowrap ${i === selected ? 'bg-brand text-on-brand' : ''}`}>
+              <span className={`rounded-full px-1.5 whitespace-nowrap ${i === selected ? 'bg-accent text-on-accent' : ''}`}>
                 {new Date(p.day * 86_400_000).getUTCDate()}
               </span>
             )}

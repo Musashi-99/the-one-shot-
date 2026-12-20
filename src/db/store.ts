@@ -18,7 +18,7 @@ const SETTINGS_KEY = 'lh-settings'
 export const TRASH_DAYS = 30
 
 const defaults = (): Settings => ({
-  name: '', theme: 'system', reminders: true, hideAmounts: false,
+  name: '', theme: 'light', reminders: true, hideAmounts: false,
   firstUse: Date.now(), lastBackup: null, backupEveryDays: 5,
 })
 
@@ -84,6 +84,8 @@ async function migrateLegacy() {
 
 function upgrade(saved: Settings & { period?: Settings['dailyPlan'] }): Settings {
   const { period, ...settings } = saved
+  // earlier versions followed the phone's dark mode by default; start light once
+  if (!settings.lightLook) Object.assign(settings, { lightLook: true, theme: settings.theme === 'system' ? 'light' : settings.theme })
   return { ...settings, dailyPlan: savedPlan({ ...settings, period }) }
 }
 

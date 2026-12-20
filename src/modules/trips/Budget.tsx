@@ -30,14 +30,14 @@ export default function Budget({ trip }: { trip: Trip }) {
 
   return (
     <>
-      <section className="rounded-[20px] p-5 text-white" style={{ background: over ? '#9c3023' : (COLORS[trip.color] ?? COLORS.blue) }}>
+      <section className="rounded-[20px] p-5 text-[#10231a]" style={{ background: over ? '#ffd9d4' : (COLORS[trip.color] ?? COLORS.blue) }}>
         <p className="caps">{label}</p>
         <p className="mt-1 text-4xl font-extrabold break-all" data-testid="trip-amount">{inr(amount as number)}</p>
         {!b.budget && <p className="mt-1 text-sm">Add the money you have for this trip to see how much you can spend each day.</p>}
         {b.budget > 0 && (
           <>
             {b.remaining > 0 && b.left >= 0 && (
-              <span className="my-2 inline-block rounded-full bg-black/25 px-3 py-1 text-xs font-medium" data-testid="trip-per-day">
+              <span className="my-2 inline-block rounded-full bg-white/70 px-3 py-1 text-xs font-medium" data-testid="trip-per-day">
                 {active && `${inr(b.perDay)} per day · `}{b.remaining} {b.remaining === 1 ? 'day' : 'days'}{active ? '' : ' to cover'}
                 {active && ` · spent ${inr(b.spentToday)} today`}
               </span>

@@ -9,7 +9,7 @@ import { Field, Sheet } from '../../app/ui'
 
 const EMOJIS = ['🏖️', '🏔️', '🏙️', '✈️', '🚆', '🛕', '🌴', '🏕️', '🎉', '💼', '🚗', '🌧️']
 export const COLORS: Record<string, string> = {
-  blue: '#1d4ed8', green: '#1b6b45', teal: '#0f6e6e', amber: '#8a5a00', plum: '#6b3a8a',
+  blue: '#dbeafe', green: '#bbf7d0', teal: '#ccfbf1', amber: '#fde9b0', plum: '#eddcfb',
 }
 
 export default function TripForm({ trip, onClose }: { trip?: Trip; onClose(): void }) {

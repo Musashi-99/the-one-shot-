@@ -187,7 +187,7 @@ export default function Import() {
           </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
             Positive amounts (without a type) are money added
-            <input type="checkbox" className="size-6 flex-none accent-[#1b6b45]" checked={source.options.positiveIsFund} onChange={(e) => setCsv({ options: { ...source.options, positiveIsFund: e.target.checked } })} />
+            <input type="checkbox" className="size-6 flex-none accent-brand" checked={source.options.positiveIsFund} onChange={(e) => setCsv({ options: { ...source.options, positiveIsFund: e.target.checked } })} />
           </label>
         </section>
       )}
@@ -231,7 +231,7 @@ export default function Import() {
         {(plan.duplicates.length > 0 || keepDuplicates) && (
           <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
             Also import repeated rows (for files without IDs)
-            <input type="checkbox" className="size-6 flex-none accent-[#1b6b45]" checked={keepDuplicates} onChange={(e) => setKeepDuplicates(e.target.checked)} />
+            <input type="checkbox" className="size-6 flex-none accent-brand" checked={keepDuplicates} onChange={(e) => setKeepDuplicates(e.target.checked)} />
           </label>
         )}
       </section>
