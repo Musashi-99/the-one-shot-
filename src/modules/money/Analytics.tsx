@@ -2,7 +2,7 @@ import { ChartPie, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { AreaChart, Donut } from './charts'
 import { dayOf } from '../../lib/dates'
-import { buildTree, inPlan, inr, sum, summarize } from '../../lib/money'
+import { buildTree, inPlan, inr, spanOf, sum, summarize } from '../../lib/money'
 import { buildReport, whatsappLink } from '../../lib/report'
 import type { Rec } from '../../lib/types'
 import { useStore } from '../../db/store'
@@ -13,8 +13,10 @@ export default function Analytics() {
   const { data, settings } = useStore()
   const now = useNow()
   const records = data.money
-  const s = summarize(records, settings.period, now)
-  const weeks = buildTree(records, settings.period, now)
+  const plan = settings.dailyPlan
+  const period = plan ?? spanOf(records, now)
+  const s = summarize(records, period, now)
+  const weeks = buildTree(records, period, now)
   const current = weeks.find((w) => w.current) ?? (s.phase === 'after' ? weeks[weeks.length - 1] : weeks[0])
   const [range, setRange] = useState<string>(String(current.n))
   const [all, setAll] = useState(false)
@@ -48,13 +50,13 @@ export default function Analytics() {
   return (
     <>
       <TopBar title="Spending Analytics" back="/money">
-        <a className="round press" href={whatsappLink(buildReport(records, settings.period, now))} target="_blank" rel="noopener noreferrer" aria-label="Share report">
+        <a className="round press" href={whatsappLink(buildReport(records, plan, now))} target="_blank" rel="noopener noreferrer" aria-label="Share report">
           <Share2 size={20} aria-hidden />
         </a>
       </TopBar>
       <select className="min-h-11 rounded-lg bg-bg pr-2 text-sm font-medium" aria-label="Choose period" value={range} onChange={(e) => setRange(e.target.value)}>
         {weeks.map((w) => <option key={w.n} value={w.n}>{w.current ? 'This week' : `Week ${w.n}`}</option>)}
-        <option value="all">Whole period</option>
+        <option value="all">{plan ? 'Whole period' : 'All time'}</option>
       </select>
 
       <div className="flex items-end justify-between gap-2">

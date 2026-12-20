@@ -9,7 +9,7 @@ import { parseCapture } from '../src/lib/parse'
 import { search } from '../src/lib/search'
 import { completeTask, dueCount, nextDay, todayView, upcoming } from '../src/lib/tasks'
 import { countdown, fromForeign, tripBudget, tripStatus } from '../src/lib/trips'
-import { DEFAULT_PERIOD as P, emptyTables, type Rec, type Settings, type Task, type Trip } from '../src/lib/types'
+import { emptyTables, type Rec, type Settings, type Task, type Trip } from '../src/lib/types'
 
 const NOW = makeTs(2026, 12, 20, 10) // a Sunday
 const day = (y: number, m: number, d: number) => dayOf(makeTs(y, m, d))
@@ -18,6 +18,7 @@ const show = (ts?: number) => (ts === undefined ? '' : `${isoDate(ts)} ${time24(
 const task = (patch: Partial<Task>): Task => ({
   id: 't', title: 'T', notes: '', status: 'todo', priority: 0, hasTime: false, checklist: [], tags: [], links: [], order: 0, ...patch,
 })
+const P = { start: '2026-12-15', end: '2027-01-09' }
 const trip: Trip = {
   id: 'trip', name: 'Goa', destination: 'Goa', emoji: '🏖️', color: 'blue', startDate: '2026-12-25', endDate: '2026-12-30',
   budgetPaise: 2_000_000, notesText: '', countsInPlan: true,
@@ -115,6 +116,15 @@ describe('trip budget and money', () => {
     expect(countdown(trip, makeTs(2027, 1, 2))).toBe('Ended')
     expect(fromForeign(10000, 2.4)).toBe(24000)
   })
+  it('money added to a trip is spread over its days and stays out of the main money', () => {
+    const top = { ...spend('top', 1000, { tripId: 'trip', countsInPlan: false }), type: 'fund' as const }
+    const lunch = spend('l', 500, { tripId: 'trip', ts: makeTs(2026, 12, 25, 13) })
+    const mine = { ...trip, budgetPaise: undefined }
+    expect(tripBudget(mine, [top], NOW)).toMatchObject({ budget: 100000, remaining: 6 })
+    const day1 = tripBudget(mine, [top, lunch], makeTs(2026, 12, 25, 20))
+    expect([day1.perDay, day1.spentToday, day1.left]).toEqual([100000 / 6, 50000, 50000])
+    expect(summarize([top], P, NOW).totalFunds).toBe(0)
+  })
   it('"paid separately" spends never touch pocket money but stay in the trip budget', () => {
     const fund: Rec = { id: 'f', type: 'fund', ts: makeTs(2026, 12, 15, 9), paise: 500000, note: '' }
     const separate = [fund, spend('hotel', 8400, { tripId: 'trip', countsInPlan: false }), spend('lunch', 100)]
@@ -134,7 +144,7 @@ describe('trip budget and money', () => {
 
 describe('backup', () => {
   const settings: Settings = {
-    name: 'A', period: P, theme: 'dark', reminders: true, hideAmounts: false, firstUse: 1, lastBackup: null, backupEveryDays: 7,
+    name: 'A', dailyPlan: P, theme: 'dark', reminders: true, hideAmounts: false, firstUse: 1, lastBackup: null, backupEveryDays: 7,
     lock: { salt: 's', hash: 'secret-hash' },
   }
   const full = () => {

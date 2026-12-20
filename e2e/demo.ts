@@ -16,7 +16,7 @@ const note = (id: string, title: string, body: string, tags: string[], extra = {
 export const demo = {
   app: 'life-hub',
   version: 1,
-  settings: { name: 'Asha', period: { start: '2026-12-15', end: '2027-01-09' } },
+  settings: { name: 'Asha', dailyPlan: { start: '2026-12-15', end: '2027-01-09' } },
   funds: [spend('f1', '2026-12-15', '09:00', 12000, 'Starting money'), spend('f2', '2026-12-18', '18:00', 2000, 'From home')],
   expenses: [
     spend('e1', '2026-12-15', '13:10', 180, 'Lunch', 'Food'),

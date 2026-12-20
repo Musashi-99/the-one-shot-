@@ -43,7 +43,7 @@ export function RecordRow({ record, compact }: { record: Rec; compact?: boolean 
           <span className="flex items-center gap-1 overflow-hidden text-xs whitespace-nowrap text-muted">
             {compact ? fmtTime(record.ts) : fmtDateTime(record.ts)}
             {trip && <span className="tint-trips truncate rounded-full px-2">{trip.emoji} {trip.name}</span>}
-            {record.countsInPlan === false && <span className="rounded-full border border-line px-2">Paid separately</span>}
+            {!fund && record.countsInPlan === false && <span className="rounded-full border border-line px-2">Paid separately</span>}
           </span>
         </span>
         <span className={`flex-none text-sm font-semibold ${fund ? 'text-income' : 'text-expense'}`}>
@@ -118,10 +118,11 @@ export function EntrySheet({ state, onClose }: { state: EntryState; onClose(): v
       type,
       ts,
       paise,
-      note: note.trim() || (expense ? '' : fundNote()),
+      note: note.trim() || (expense ? '' : tripId ? 'Trip money' : fundNote()),
       category: category || undefined,
-      tripId: expense && tripId ? tripId : undefined,
-      countsInPlan: expense && tripId && !countsInPlan ? false : undefined,
+      tripId: tripId || undefined,
+      // money added for a trip is the trip's own, never part of the main money
+      countsInPlan: tripId && (!expense || !countsInPlan) ? false : undefined,
       foreign: useForeign ? { code, amount: typed! / 100, rate } : undefined,
     })
     setBusy(false)
@@ -129,7 +130,7 @@ export function EntrySheet({ state, onClose }: { state: EntryState; onClose(): v
     else setError('Could not save. Your entry is still here, please try again.')
   }
 
-  const title = editing ? (expense ? 'Edit expense' : 'Edit money') : expense ? 'Add an expense' : 'Add money'
+  const title = editing ? (expense ? 'Edit expense' : 'Edit money') : expense ? 'Add an expense' : trip ? `Add money for ${trip.name}` : 'Add money'
   const names = [...CATEGORIES.map((c) => c.name), ...(category && !CATEGORIES.some((c) => c.name === category) ? [category] : [])]
 
   return (
@@ -177,7 +178,7 @@ export function EntrySheet({ state, onClose }: { state: EntryState; onClose(): v
             )}
             {trip && (
               <label className="mt-2 flex min-h-11 items-center justify-between gap-3 text-sm">
-                Count in my pocket money
+                Also take from my main money
                 <input type="checkbox" className="check" checked={countsInPlan} onChange={(e) => setCounts(e.target.checked)} />
               </label>
             )}

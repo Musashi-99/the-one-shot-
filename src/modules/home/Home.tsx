@@ -3,7 +3,7 @@ import { ChevronRight, Copy, Eye, EyeOff, Inbox, Mic, MoreHorizontal, Plane, Spa
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { DAY_MS, dayFromISO, dayOf, fmtTime, istHour, relativeDay, weekday } from '../../lib/dates'
-import { inr, sum, summarize, inPlan } from '../../lib/money'
+import { inr, spanOf, sum, summarize, inPlan } from '../../lib/money'
 import { todayView } from '../../lib/tasks'
 import { countdown, tripBudget, tripStatus } from '../../lib/trips'
 import { APP_NAME } from '../../lib/types'
@@ -18,12 +18,13 @@ export default function Home() {
   const { data, settings } = useStore()
   const now = useNow()
   const today = dayOf(now)
-  const s = summarize(data.money, settings.period, now)
+  const plan = settings.dailyPlan
+  const s = summarize(data.money, plan ?? spanOf(data.money, now), now)
   const tasks = todayView(data.tasks, now)
   const [dismissed, setDismissed] = useState(() => localStorage.getItem('lh-dismissed') ?? '')
   const hidden = settings.hideAmounts
   const money = (p: number) => (hidden ? '••••' : inr(p))
-  const over = s.hasFunds && s.leftToday <= -50 // 50 paise, so it never reads "over by ₹0"
+  const over = s.hasFunds && (plan ? s.leftToday <= -50 : s.leftOverall < 0) // 50 paise, so it never reads "over by ₹0"
   const hour = istHour(now)
   const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening'
 
@@ -126,14 +127,19 @@ export default function Home() {
         <Link to="/money" className="absolute inset-0 z-0" aria-label="Open Money" />
         <div className="pointer-events-none relative">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="caps">{!s.hasFunds ? 'Get started' : over ? "Over today's limit by" : 'Left to spend today'}</h2>
+            <h2 className="caps">{!s.hasFunds ? 'Get started' : !plan ? (over ? 'Spent more than you had by' : 'Money left') : over ? "Over today's limit by" : 'Left to spend today'}</h2>
             {s.hasFunds && (
               <button className="pointer-events-auto -my-2 -mr-2 grid size-11 place-items-center" onClick={() => void updateSettings({ hideAmounts: !hidden })} aria-label={hidden ? 'Show amounts' : 'Hide amounts'}>
                 {hidden ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
               </button>
             )}
           </div>
-          {s.hasFunds ? (
+          {s.hasFunds && !plan ? (
+            <>
+              <p className="mt-1 text-[42px] leading-tight font-extrabold break-all" data-testid="hero-amount">{money(Math.abs(s.leftOverall))}</p>
+              <p className="mt-1 text-sm">Spent {money(s.spentToday)} today</p>
+            </>
+          ) : s.hasFunds ? (
             <>
               <p className="mt-1 text-[42px] leading-tight font-extrabold break-all" data-testid="hero-amount">{money(over ? -s.leftToday : Math.max(0, s.leftToday))}</p>
               <p className="mt-1 text-sm">Spent {money(s.spentToday)} of {money(s.allowance)} today</p>
@@ -199,7 +205,7 @@ export default function Home() {
           {budget && budget.budget > 0 && (
             <div className="mt-3">
               <Progress value={budget.spent} max={budget.budget} over={budget.left < 0} label="Trip budget used" />
-              <p className="mt-1 text-xs text-muted">{budget.left < 0 ? `Trip over by ${money(-budget.left)}` : `${money(budget.left)} trip money left`}</p>
+              <p className="mt-1 text-xs text-muted">{budget.left < 0 ? `Trip over by ${money(-budget.left)}` : `${money(budget.left)} trip money left · ${money(budget.perDay)} per day`}</p>
             </div>
           )}
         </Link>

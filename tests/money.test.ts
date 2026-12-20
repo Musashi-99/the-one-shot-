@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { dayOf, makeTs } from '../src/lib/dates'
-import { buildTree, dayLimit, inr, summarize, toPaise } from '../src/lib/money'
+import { buildTree, dayLimit, inr, savedPlan, spanOf, summarize, toPaise } from '../src/lib/money'
 import { buildReport } from '../src/lib/report'
 import { legacyRecords } from '../src/db/legacy'
-import { DEFAULT_PERIOD as P, type Rec } from '../src/lib/types'
+import type { Rec } from '../src/lib/types'
 
+const P = { start: '2026-12-15', end: '2027-01-09' }
 const rec = (type: Rec['type'], rupees: number, ts: number, note = 'x'): Rec => ({
   id: `${type}${ts}${rupees}`, type, ts, paise: rupees * 100, note,
 })
@@ -91,6 +92,15 @@ describe('tree and report', () => {
     expect(toPaise('-5')).toBeNull()
     expect(toPaise('abc')).toBeNull()
     expect(inr(12500000)).toBe('₹1,25,000')
+  })
+  it('has no preset dates: the old saved default is dropped, chosen dates stay', () => {
+    expect(savedPlan({})).toBeUndefined()
+    expect(savedPlan({ period: P })).toBeUndefined()
+    const chosen = { start: '2027-02-01', end: '2027-02-10' }
+    expect(savedPlan({ period: chosen })).toEqual(chosen)
+    expect(savedPlan({ dailyPlan: P })).toEqual(P)
+    expect(spanOf(data, makeTs(2026, 12, 17))).toEqual({ start: '2026-12-15', end: '2026-12-17' })
+    expect(buildReport(data, undefined, night)).not.toContain('Days to go')
   })
   it('converts old localStorage data', () => {
     const out = legacyRecords([{ id: 1, ts: night, what: 'Tea', amt: 12.5 }], [{ id: 2, ts: night, amt: 100, note: 'Mom' }])

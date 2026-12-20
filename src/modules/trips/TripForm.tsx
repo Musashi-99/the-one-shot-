@@ -24,7 +24,7 @@ export default function TripForm({ trip, onClose }: { trip?: Trip; onClose(): vo
     endDate: trip?.endDate ?? isoDay(today + 2),
     budget: trip?.budgetPaise ? String(trip.budgetPaise / 100) : '',
     notesText: trip?.notesText ?? '',
-    countsInPlan: trip?.countsInPlan ?? true,
+    countsInPlan: trip?.countsInPlan ?? false,
     code: trip?.foreign?.code ?? '',
     rate: trip?.foreign ? String(trip.foreign.rate) : '',
   })
@@ -41,7 +41,7 @@ export default function TripForm({ trip, onClose }: { trip?: Trip; onClose(): vo
     if (!form.startDate || !form.endDate || form.endDate < form.startDate) return setError('The end date must be on or after the start date.')
     if (dayFromISO(form.endDate) - dayFromISO(form.startDate) > 90) return setError('A trip can be up to 90 days long.')
     const budgetPaise = form.budget.trim() ? toPaise(form.budget) : undefined
-    if (budgetPaise === null) return setError('Enter the budget as a number.')
+    if (budgetPaise === null) return setError('Enter the trip money as a number.')
     const rate = Number(form.rate)
     const id = trip?.id ?? newId()
     const ok = await save('trips', {
@@ -90,9 +90,9 @@ export default function TripForm({ trip, onClose }: { trip?: Trip; onClose(): vo
             ))}
           </div>
         </div>
-        <Field label="Budget (₹)"><input className="field" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} /></Field>
+        <Field label="Money for this trip (₹)"><input className="field" inputMode="decimal" value={form.budget} onChange={(e) => set({ budget: e.target.value })} /></Field>
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
-          Count trip spending in my pocket money
+          Also take trip spending from my main money
           <input type="checkbox" className="check" checked={form.countsInPlan} onChange={(e) => set({ countsInPlan: e.target.checked })} />
         </label>
         <Field label="Notes"><textarea className="field" rows={2} value={form.notesText} onChange={(e) => set({ notesText: e.target.value })} /></Field>

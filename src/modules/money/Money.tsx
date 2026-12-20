@@ -4,14 +4,15 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { dayOf, fmtDay, fmtWeekday, nowSeconds } from '../../lib/dates'
 import { newId } from '../../lib/ids'
-import { buildTree, inr, inrExact, sum, summarize, toPaise } from '../../lib/money'
+import { buildTree, inr, inrExact, spanOf, sum, summarize, toPaise } from '../../lib/money'
 import { buildReport, whatsappLink } from '../../lib/report'
 import type { Rec } from '../../lib/types'
 import { save, useStore } from '../../db/store'
 import { copyText } from '../../app/files'
 import { CATEGORIES, fundNote, RecordRow } from '../../app/money-ui'
 import { openEntry, toast } from '../../app/overlay'
-import { Empty, Field, Progress, SearchButton, SettingsButton, TopBar, useNow, usePaged } from '../../app/ui'
+import { PlanForm } from '../../app/PlanForm'
+import { Empty, Field, Progress, SearchButton, SettingsButton, Sheet, TopBar, useNow, usePaged } from '../../app/ui'
 
 // remembered until the page is reloaded
 const opened = new Map<string, boolean>()
@@ -22,13 +23,16 @@ export default function Money() {
   const [params] = useSearchParams()
   const entry = params.get('entry')
   const records = data.money
-  const s = summarize(records, settings.period, now)
-  const weeks = buildTree(records, settings.period, now)
-  const report = buildReport(records, settings.period, now)
+  const plan = settings.dailyPlan
+  const period = plan ?? spanOf(records, now)
+  const s = summarize(records, period, now)
+  const weeks = buildTree(records, period, now)
+  const report = buildReport(records, plan, now)
+  const [planning, setPlanning] = useState(false)
   const hidden = settings.hideAmounts
   const money = (p: number) => (hidden ? '••••' : inr(p))
-  const over = s.hasFunds && s.leftToday <= -50
-  const funds = records.filter((r) => r.type === 'fund').sort((a, b) => b.ts - a.ts)
+  const over = s.hasFunds && (plan ? s.leftToday <= -50 : s.leftOverall < 0)
+  const funds = records.filter((r) => r.type === 'fund' && !r.tripId) // trip money lives on the trip.sort((a, b) => b.ts - a.ts)
   const [fundRows, moreFunds] = usePaged(funds, 30)
 
   const [, rerender] = useState(0)
@@ -64,8 +68,13 @@ export default function Money() {
       <section className={`hero ${over ? 'over' : ''}`} data-testid="hero">
         <Wallet className="pointer-events-none absolute -right-5 -bottom-4 size-32 rotate-[-12deg] text-white/10" strokeWidth={1.25} aria-hidden />
         <div className="relative">
-          <h2 className="caps">{!s.hasFunds ? 'Get started' : over ? "Over today's limit by" : 'Left to spend today'}</h2>
-          {s.hasFunds ? (
+          <h2 className="caps">{!s.hasFunds ? 'Get started' : !plan ? (over ? 'Spent more than you had by' : 'Money left') : over ? "Over today's limit by" : 'Left to spend today'}</h2>
+          {s.hasFunds && !plan ? (
+            <>
+              <p className="mt-1 text-[42px] leading-tight font-extrabold break-all" data-testid="hero-amount">{money(Math.abs(s.leftOverall))}</p>
+              <p className="mt-1 text-sm">Spent {money(s.spentToday)} today</p>
+            </>
+          ) : s.hasFunds ? (
             <>
               <p className="mt-1 text-[42px] leading-tight font-extrabold break-all" data-testid="hero-amount">{money(over ? -s.leftToday : Math.max(0, s.leftToday))}</p>
               <p className="mt-1 mb-3 text-sm">
@@ -91,15 +100,29 @@ export default function Money() {
         ))}
       </dl>
 
-      <section className="mt-4 flex items-center justify-between gap-3 rounded-[14px] bg-soft p-4">
-        <div className="min-w-0">
-          <h2 className="caps">You can spend per day from tomorrow</h2>
-          <p className="mt-1 text-xs text-muted">
-            {!s.hasFunds ? 'Add your money first' : s.rest > 0 ? `${money(s.leftOverall)} left ÷ ${s.rest} ${s.rest === 1 ? 'day' : 'days'}` : s.phase === 'after' ? 'The period has ended' : 'Last day: this is all that is left'}
-          </p>
-        </div>
-        <p className="flex-none text-2xl font-bold text-brand" data-testid="per-day">{s.hasFunds ? money(s.perDayFromTomorrow) : '–'}</p>
-      </section>
+      {plan ? (
+        <section className="mt-4 flex items-center justify-between gap-3 rounded-[14px] bg-soft p-4">
+          <div className="min-w-0">
+            <h2 className="caps">You can spend per day from tomorrow</h2>
+            <p className="mt-1 text-xs text-muted">
+              {!s.hasFunds ? 'Add your money first' : s.rest > 0 ? `${money(s.leftOverall)} left ÷ ${s.rest} ${s.rest === 1 ? 'day' : 'days'}` : s.phase === 'after' ? 'The period has ended' : 'Last day: this is all that is left'}
+            </p>
+            <button className="min-h-11 text-xs font-semibold text-brand" onClick={() => setPlanning(true)}>Change dates</button>
+          </div>
+          <p className="flex-none text-2xl font-bold text-brand" data-testid="per-day">{s.hasFunds ? money(s.perDayFromTomorrow) : '–'}</p>
+        </section>
+      ) : (
+        <section className="mt-4 rounded-[14px] bg-soft p-4">
+          <h2 className="section-title">Want a daily limit?</h2>
+          <p className="mt-1 mb-3 text-sm text-muted">Pick how long this money has to last and see what you can spend each day.</p>
+          <button className="btn btn-secondary w-full" onClick={() => setPlanning(true)}>Set a daily limit</button>
+        </section>
+      )}
+      {planning && (
+        <Sheet title="Daily limit" onClose={() => setPlanning(false)}>
+          <PlanForm onDone={() => setPlanning(false)} />
+        </Sheet>
+      )}
 
       <div className="mt-4 grid grid-cols-4">
         <button className="action press" onClick={() => openEntry({ type: 'expense' })}>
@@ -139,7 +162,7 @@ export default function Money() {
 
       <section className="mt-5">
         <h2 className="section-title">Week → Day → Spends</h2>
-        <p className="mb-2 text-xs text-muted">Tap a week or day to open it. Each day shows what you spent and what was left of that day's limit.</p>
+        <p className="mb-2 text-xs text-muted">Tap a week or day to open it.{plan && " Each day shows what you spent and what was left of that day's limit."}</p>
         <div className="flex gap-2">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search spends</span>
@@ -188,7 +211,7 @@ export default function Money() {
                           <span className="min-w-0 flex-1 text-sm font-medium">{fmtWeekday(day.day)}</span>
                           <span className="flex-none text-right">
                             <span className="block text-sm font-semibold">{money(day.total)}</span>
-                            {day.day >= firstFundDay && (
+                            {plan && day.day >= firstFundDay && (
                               <span className={`block text-xs ${day.left < -50 ? 'text-expense' : 'text-income'}`}>
                                 {day.left < -50 ? `over by ${money(-day.left)}` : `left ${money(Math.max(0, day.left))}`}
                               </span>
@@ -259,7 +282,7 @@ function FundForm() {
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-expense">{error}</p>}
       <button className="btn btn-primary mt-3 w-full">Add money</button>
-      <p className="mt-2 text-xs text-muted">Each time you get more money, add it here. Your daily allowance adjusts automatically.</p>
+      <p className="mt-2 text-xs text-muted">Each time you get more money, add it here. Totals and any daily limit update automatically.</p>
     </form>
   )
 }

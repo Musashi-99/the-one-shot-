@@ -31,6 +31,9 @@ Short record of choices made while building Life Hub, and why.
 - Entries marked as outside the plan are listed but do not count against the daily limit.
 - Dates and day boundaries follow India time (IST).
 
+- No preset dates. The daily limit is off until the user picks dates, and can be removed.
+- Each trip has its own money (starting amount plus later additions). Trip spending stays out of the main money unless switched on.
+
 ## Data and privacy
 
 - Data from the earlier expense tracker (`expenses-v1`, `funds-v1` in localStorage) is imported once, and a copy is kept.

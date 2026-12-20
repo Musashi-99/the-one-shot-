@@ -1,5 +1,5 @@
 // ALL allowance math lives here (spec section 8). Pure functions, amounts in paise.
-import { dayFromISO, dayOf } from './dates'
+import { dayFromISO, dayOf, isoDay } from './dates'
 import type { Period, Rec } from './types'
 
 /** Trip spends marked "Paid separately" never touch the pocket money. */
@@ -11,6 +11,24 @@ export function periodInfo(period: Period) {
   const startDay = dayFromISO(period.start)
   const totalDays = Math.max(1, dayFromISO(period.end) - startDay + 1)
   return { startDay, totalDays, endDay: startDay + totalDays - 1 }
+}
+
+/** Without a daily limit: the dates the entries themselves cover, up to today. */
+export function spanOf(recs: Rec[], now: number): Period {
+  let from = dayOf(now)
+  let to = from
+  for (const r of inPlan(recs)) {
+    const day = dayOf(r.ts)
+    from = Math.min(from, day)
+    to = Math.max(to, day)
+  }
+  return { start: isoDay(from), end: isoDay(to) }
+}
+
+/** Versions up to 1.0 saved a preset `period` on every phone; drop it, keep dates the user chose. */
+export function savedPlan(settings: { dailyPlan?: Period; period?: Period }): Period | undefined {
+  const old = settings.period
+  return settings.dailyPlan ?? (old && !(old.start === '2026-12-15' && old.end === '2027-01-09') ? old : undefined)
 }
 
 export function summarize(all: Rec[], period: Period, now: number) {

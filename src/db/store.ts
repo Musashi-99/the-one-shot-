@@ -2,7 +2,8 @@
 // every write goes to IndexedDB and other open tabs are told to reload.
 import Dexie, { type Table } from 'dexie'
 import { useSyncExternalStore } from 'react'
-import { DEFAULT_PERIOD, TABLE_NAMES, emptyTables, type Base, type Settings, type TableName, type Tables } from '../lib/types'
+import { savedPlan } from '../lib/money'
+import { TABLE_NAMES, emptyTables, type Base, type Settings, type TableName, type Tables } from '../lib/types'
 import { legacyRecords } from './legacy'
 
 export type Row<T extends TableName> = Tables[T][number]
@@ -17,7 +18,7 @@ const SETTINGS_KEY = 'lh-settings'
 export const TRASH_DAYS = 30
 
 const defaults = (): Settings => ({
-  name: '', period: DEFAULT_PERIOD, theme: 'system', reminders: true, hideAmounts: false,
+  name: '', theme: 'system', reminders: true, hideAmounts: false,
   firstUse: Date.now(), lastBackup: null, backupEveryDays: 5,
 })
 
@@ -81,6 +82,11 @@ async function migrateLegacy() {
   localStorage.setItem('lh-legacy-done', '1')
 }
 
+function upgrade(saved: Settings & { period?: Settings['dailyPlan'] }): Settings {
+  const { period, ...settings } = saved
+  return { ...settings, dailyPlan: savedPlan({ ...settings, period }) }
+}
+
 let started: Promise<void> | null = null
 export const init = () => (started ??= start())
 
@@ -105,6 +111,7 @@ async function start() {
     const saved = (await db.meta.get('settings'))?.value as Settings | undefined
     if (saved) settings = { ...settings, ...saved }
     all = await readAll()
+    settings = upgrade(settings)
     // empty the Trash of anything older than 30 days
     const cutoff = Date.now() - TRASH_DAYS * 86_400_000
     for (const name of TABLE_NAMES) {
@@ -120,6 +127,7 @@ async function start() {
     db = null
     persistent = false
   }
+  settings = upgrade(settings)
   writeMirror(settings)
   publish({ settings, persistent })
   notifyOthers = () => channel?.postMessage(1)
@@ -199,5 +207,5 @@ export function updateSettings(patch: Partial<Settings>) {
 export async function resetApp() {
   await replaceAll(emptyTables())
   for (const key of ['legacy-backup-v1', 'expenses-v1', 'funds-v1']) localStorage.removeItem(key)
-  await updateSettings({ ...defaults(), lock: undefined })
+  await updateSettings({ ...defaults(), dailyPlan: undefined, lock: undefined })
 }

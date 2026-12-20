@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { DAY_MS, dayFromISO, isoDate } from '../../lib/dates'
-import { APP_NAME, DEFAULT_PERIOD, type Settings as Prefs } from '../../lib/types'
+import { DAY_MS, isoDate } from '../../lib/dates'
+import { APP_NAME, type Settings as Prefs } from '../../lib/types'
 import { exportBackup, moduleCSV, type CsvKind } from '../../db/backup'
 import { allTables, resetApp, TRASH_DAYS, updateSettings, useStore } from '../../db/store'
 import { downloadFile } from '../../app/files'
 import { hashPin } from '../../app/Lock'
 import { toast } from '../../app/overlay'
+import { PlanForm } from '../../app/PlanForm'
 import { Field, TopBar } from '../../app/ui'
 
 const CSVS: [CsvKind, string][] = [
@@ -71,7 +72,10 @@ export default function Settings() {
         </label>
       </Group>
 
-      <PeriodGroup settings={settings} />
+      <Group title="Daily limit">
+        <p className="mb-2 text-sm text-muted">Optional. Pick how long your money has to last and see what you can spend each day.</p>
+        <PlanForm />
+      </Group>
 
       <Group title="Data">
         <div className="grid gap-2">
@@ -110,32 +114,6 @@ export default function Settings() {
         <button className="btn w-full border-t border-line text-expense" onClick={() => void reset()}>Reset app</button>
       </Group>
     </>
-  )
-}
-
-function PeriodGroup({ settings }: { settings: Prefs }) {
-  const [start, setStart] = useState(settings.period.start)
-  const [end, setEnd] = useState(settings.period.end)
-  useEffect(() => {
-    setStart(settings.period.start)
-    setEnd(settings.period.end)
-  }, [settings.period])
-  const valid = (s: string, e: string) => Boolean(s && e) && dayFromISO(e) >= dayFromISO(s) && dayFromISO(e) - dayFromISO(s) <= 730
-  const change = (s: string, e: string) => {
-    setStart(s)
-    setEnd(e)
-    if (valid(s, e)) void updateSettings({ period: { start: s, end: e } })
-  }
-  return (
-    <Group title="Money period">
-      <div className="grid gap-2 min-[360px]:grid-cols-2">
-        <Field label="Start date"><input type="date" className="field" value={start} onChange={(e) => change(e.target.value, end)} /></Field>
-        <Field label="End date"><input type="date" className="field" value={end} onChange={(e) => change(start, e.target.value)} /></Field>
-      </div>
-      {!valid(start, end) && <p role="alert" className="mt-2 text-sm text-expense">The end date must be on or after the start date, within two years.</p>}
-      <button className="mt-1 min-h-11 text-sm font-medium text-brand" onClick={() => void updateSettings({ period: DEFAULT_PERIOD })}>Reset to 15 Dec 2026 – 9 Jan 2027</button>
-      <p className="text-xs text-muted">All amounts are in Indian rupees (₹).</p>
-    </Group>
   )
 }
 

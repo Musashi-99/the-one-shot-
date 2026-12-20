@@ -13,7 +13,7 @@ No account. No server. No tracking.
 ## Features
 
 ### Money
-- A daily spending limit that recalculates from what is left and the days to go
+- An optional daily spending limit: pick your own dates and it recalculates from what is left
 - Week → day → spend breakdown, search and category filters
 - Trend and category charts
 - Copy a spending report or send it on WhatsApp
@@ -33,7 +33,8 @@ No account. No server. No tracking.
 
 ### Trips
 - Day-by-day itinerary with map links
-- Packing lists, bookings and a trip budget linked to your spending
+- Packing lists and bookings
+- Each trip has its own money: add to it, spend from it, and see what you can spend per day
 - Foreign currency entries with a rupee value
 
 <p>
@@ -44,6 +45,7 @@ No account. No server. No tracking.
 <p>
   <img src="docs/screenshots/trips.png" width="240" alt="Trips list">
   <img src="docs/screenshots/itinerary.png" width="240" alt="Trip itinerary by day">
+  <img src="docs/screenshots/trip-money.png" width="240" alt="Trip money with per-day amount">
   <img src="docs/screenshots/dark.png" width="240" alt="Home in dark theme">
 </p>
 

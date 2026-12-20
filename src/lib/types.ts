@@ -147,11 +147,11 @@ export interface Period {
   start: string // YYYY-MM-DD
   end: string
 }
-export const DEFAULT_PERIOD: Period = { start: '2026-12-15', end: '2027-01-09' }
 
 export interface Settings {
   name: string
-  period: Period
+  /** optional daily limit: spread the money over these dates */
+  dailyPlan?: Period
   theme: 'system' | 'light' | 'dark'
   reminders: boolean
   hideAmounts: boolean

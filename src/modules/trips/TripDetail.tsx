@@ -71,7 +71,7 @@ export default function TripDetail() {
       <nav aria-label="Trip sections" className="segmented mt-4 overflow-x-auto">
         {TABS.map((t) => (
           <Link key={t} to={`/trips/${trip.id}${t === 'overview' ? '' : `/${t}`}`} replace aria-current={tab === t ? 'page' : undefined} className="!flex-none capitalize">
-            {t}
+            {t === 'budget' ? 'money' : t}
           </Link>
         ))}
       </nav>

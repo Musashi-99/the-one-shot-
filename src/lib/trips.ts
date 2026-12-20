@@ -19,17 +19,28 @@ export function countdown(trip: Trip, now: number) {
   return away === 1 ? 'Tomorrow' : `In ${away} days`
 }
 
+/** The trip's own money: the starting amount plus everything added later, spread over its days. */
 export function tripBudget(trip: Trip, money: Rec[], now: number) {
-  const spent = money
-    .filter((r) => r.type === 'expense' && r.tripId === trip.id && !r.deletedAt)
-    .reduce((total, r) => total + r.paise, 0)
-  const budget = trip.budgetPaise ?? 0
+  const today = dayOf(now)
+  let budget = trip.budgetPaise ?? 0
+  let spent = 0
+  let spentToday = 0
+  for (const r of money) {
+    if (r.tripId !== trip.id || r.deletedAt) continue
+    if (r.type === 'fund') budget += r.paise
+    else {
+      spent += r.paise
+      if (dayOf(r.ts) === today) spentToday += r.paise
+    }
+  }
   const left = budget - spent
   const status = tripStatus(trip, now)
   // days still to pay for, including today while the trip is on
   const remaining =
-    status === 'upcoming' ? tripDays(trip) : status === 'active' ? dayFromISO(trip.endDate) - dayOf(now) + 1 : 0
-  return { budget, spent, left, remaining, perDay: remaining > 0 ? left / remaining : 0 }
+    status === 'upcoming' ? tripDays(trip) : status === 'active' ? dayFromISO(trip.endDate) - today + 1 : 0
+  // today's share is fixed in the morning, so spending today does not shrink it
+  const perDay = remaining > 0 ? (status === 'active' ? left + spentToday : left) / remaining : 0
+  return { budget, spent, left, remaining, perDay, spentToday, leftToday: perDay - (status === 'active' ? spentToday : 0) }
 }
 
 /** `rate` is how many rupees one unit of the foreign currency costs. */

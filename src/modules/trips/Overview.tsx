@@ -66,9 +66,9 @@ export function Overview({ trip }: { trip: Trip }) {
       <Link className={card} to={`/trips/${trip.id}/budget`}>
         <Tile module="trips" icon={Wallet} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs text-muted">Budget</span>
+          <span className="block text-xs text-muted">Trip money</span>
           <span className={`mb-1 block text-sm font-semibold ${b.budget && b.left < 0 ? 'text-expense' : ''}`}>
-            {!b.budget ? `${inr(b.spent)} spent` : b.left < 0 ? `Over by ${inr(-b.left)}` : b.remaining ? `${inr(b.left)} left · ${inr(b.perDay)} per day` : `${inr(b.left)} left`}
+            {!b.budget ? (b.spent ? `${inr(b.spent)} spent` : 'Add money to see your per-day amount') : b.left < 0 ? `Over by ${inr(-b.left)}` : b.remaining ? `${inr(b.left)} left · ${inr(b.perDay)} per day` : `${inr(b.left)} left`}
           </span>
           {b.budget > 0 && <Progress value={b.spent} max={b.budget} over={b.left < 0} label="Budget used" />}
         </span>

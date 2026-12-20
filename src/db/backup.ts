@@ -1,8 +1,9 @@
 // One backup file for everything, and per-module CSV exports.
+import { savedPlan } from '../lib/money'
 import { toCSV } from '../lib/csv'
 import { isoDate, time24 } from '../lib/dates'
 import { exportCSV } from '../lib/importer'
-import { TABLE_NAMES, emptyTables, type Base, type Rec, type Settings, type TableName, type Tables } from '../lib/types'
+import { TABLE_NAMES, emptyTables, type Base, type Rec, type Settings, type TableName, type Tables, type Period } from '../lib/types'
 
 /** Tables stored under their own name. Money is split into expenses and funds. */
 const KEYS = TABLE_NAMES.filter((n) => n !== 'money')
@@ -70,8 +71,11 @@ export function parseBackup(text: string): Backup {
 
   const settings: Partial<Settings> = {}
   const s = (data.settings ?? data) as Obj
-  const period = s.period as Obj | undefined
-  if (period && iso(period.start) && iso(period.end)) settings.period = period as never
+  const valid = (p: unknown) => {
+    const period = p as Obj | undefined
+    return period && iso(period.start) && iso(period.end) ? (period as unknown as Period) : undefined
+  }
+  settings.dailyPlan = savedPlan({ dailyPlan: valid(s.dailyPlan), period: valid(s.period) })
   if (str(s.name)) settings.name = s.name as string
   if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'system') settings.theme = s.theme
   if (num(s.backupEveryDays)) settings.backupEveryDays = s.backupEveryDays as number

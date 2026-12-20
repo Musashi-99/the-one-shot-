@@ -30,6 +30,12 @@ async function addMoney(page: Page, amount = '5000') {
   await page.getByLabel('Amount (₹)').fill(amount)
   await page.locator('form').getByRole('button', { name: 'Add money' }).click()
 }
+async function dailyLimit(page: Page) {
+  await page.getByRole('button', { name: 'Set a daily limit' }).click()
+  await sheet(page).getByLabel('From (empty = today)').fill('2026-12-15')
+  await sheet(page).getByLabel('Until').fill('2027-01-09')
+  await sheet(page).getByRole('button', { name: 'Save daily limit' }).click()
+}
 async function seed(page: Page) {
   await page.goto('/settings/import')
   await page.locator('input[type=file]').setInputFiles({ name: 'demo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(demo)) })
@@ -77,6 +83,7 @@ test('first launch shows empty states on every tab', async ({ page }) => {
 
 test('quick capture 250 lunch becomes an expense and updates money', async ({ page }) => {
   await addMoney(page)
+  await dailyLimit(page)
   await expect(page.getByTestId('hero-amount')).toHaveText('₹238')
   await capture(page, '250 lunch')
   await sheet(page).getByRole('button', { name: /Looks like an expense · ₹250 · lunch/ }).click()
@@ -95,6 +102,44 @@ test('quick capture 250 lunch becomes an expense and updates money', async ({ pa
   await page.reload()
   await expect(page.getByTestId('hero-amount')).toHaveText('₹138')
   await expect(page.getByTestId('per-day')).toHaveText('₹245')
+})
+
+test('no preset dates: the daily limit appears only after picking them', async ({ page }) => {
+  await addMoney(page)
+  await expect(page.getByTestId('hero-amount')).toHaveText('₹5,000')
+  await expect(page.getByTestId('per-day')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Set a daily limit' }).click()
+  await expect(sheet(page).getByLabel('Until')).toHaveValue('')
+  await sheet(page).getByLabel('Until').fill('2026-12-29')
+  await sheet(page).getByRole('button', { name: 'Save daily limit' }).click()
+  await expect(page.getByTestId('hero-amount')).toHaveText('₹500')
+  await page.reload()
+  await expect(page.getByTestId('hero-amount')).toHaveText('₹500')
+  await page.getByRole('button', { name: 'Change dates' }).click()
+  await sheet(page).getByRole('button', { name: 'Remove daily limit' }).click()
+  await expect(page.getByTestId('hero-amount')).toHaveText('₹5,000')
+})
+
+test('a trip has its own money and a per-day amount from its dates', async ({ page }) => {
+  await tab(page, 'Trips')
+  await page.getByRole('button', { name: 'New trip' }).click()
+  await sheet(page).getByLabel('Trip name').fill('Mizoram')
+  await sheet(page).getByLabel('Start date').fill('2026-12-20')
+  await sheet(page).getByLabel('End date').fill('2026-12-24')
+  await sheet(page).getByRole('button', { name: 'Save trip' }).click()
+  await page.getByRole('navigation', { name: 'Trip sections' }).getByRole('link', { name: 'money' }).click()
+  await page.getByRole('button', { name: 'Add money' }).click()
+  await sheet(page).getByLabel('Amount (₹)').fill('10000')
+  await sheet(page).getByRole('button', { name: 'Add money' }).click()
+  await expect(page.getByTestId('trip-amount')).toHaveText('₹2,000')
+  await page.getByRole('button', { name: 'Add expense' }).click()
+  await sheet(page).getByLabel('Amount (₹)').fill('500')
+  await sheet(page).getByLabel('What was it for?').fill('Taxi')
+  await sheet(page).getByRole('button', { name: 'Add expense' }).click()
+  await expect(page.getByTestId('trip-amount')).toHaveText('₹1,500')
+  await expect(page.getByTestId('trip-per-day')).toContainText('₹2,000 per day · 5 days')
+  await tab(page, 'Money')
+  await expect(page.getByTestId('hero')).toContainText('Add your money')
 })
 
 test('money report: copy and WhatsApp link', async ({ page, context }) => {
@@ -150,10 +195,11 @@ test('task appears in Today, completes, and a repeating one spawns the next', as
 
 test('trip: plan, packing, booking and an expense that may or may not count', async ({ page }) => {
   await addMoney(page)
+  await dailyLimit(page)
   await tab(page, 'Trips')
   await page.getByRole('button', { name: 'New trip' }).click()
   await sheet(page).getByLabel('Trip name').fill('Pune')
-  await sheet(page).getByLabel('Budget (₹)').fill('3000')
+  await sheet(page).getByLabel('Money for this trip (₹)').fill('3000')
   await sheet(page).getByRole('button', { name: 'Save trip' }).click()
 
   const sections = page.getByRole('navigation', { name: 'Trip sections' })
@@ -175,20 +221,21 @@ test('trip: plan, packing, booking and an expense that may or may not count', as
   await sheet(page).getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Deccan Queen')).toBeVisible()
 
-  await sections.getByRole('link', { name: 'budget' }).click()
-  await page.getByRole('button', { name: 'Add trip expense' }).click()
+  await sections.getByRole('link', { name: 'money' }).click()
+  await page.getByRole('button', { name: 'Add expense' }).click()
   await sheet(page).getByLabel('Amount (₹)').fill('200')
   await sheet(page).getByLabel('What was it for?').fill('Snacks on train')
   await sheet(page).getByRole('button', { name: 'Add expense' }).click()
   await expect(page.getByText('₹2,800', { exact: true }).first()).toBeVisible()
 
+  // trip spending stays out of the main money unless the user asks for it
   await tab(page, 'Money')
-  await expect(page.getByTestId('hero-amount')).toHaveText('₹38')
-  await page.getByRole('button', { name: /^Edit Snacks on train/ }).first().click()
-  await sheet(page).getByLabel('Count in my pocket money').uncheck()
-  await sheet(page).getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByTestId('hero-amount')).toHaveText('₹238')
   await expect(page.getByRole('heading', { name: 'Paid separately' })).toBeVisible()
+  await page.getByRole('button', { name: /^Edit Snacks on train/ }).first().click()
+  await sheet(page).getByLabel('Also take from my main money').check()
+  await sheet(page).getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByTestId('hero-amount')).toHaveText('₹38')
   await tab(page, 'Trips')
   await page.getByRole('link', { name: /Pune/ }).click()
   await expect(page.getByText('₹2,800 left')).toBeVisible()
@@ -277,6 +324,7 @@ test('works offline, including a reload of a deep link', async ({ page, context 
   await page.goto('/trips')
   await expect(page.getByText('Plan your first trip')).toBeVisible()
   await addMoney(page)
+  await dailyLimit(page)
   await page.reload()
   await expect(page.getByTestId('hero-amount')).toHaveText('₹238')
   await tab(page, 'Tasks')
@@ -323,7 +371,7 @@ test('readme screenshots', async ({ page }) => {
   const shot = async (name: string) => page.screenshot({ path: `docs/screenshots/${name}.png`, scale: 'css' })
   for (const [name, path] of [
     ['home', '/'], ['money', '/money'], ['analytics', '/money/analytics'], ['notes', '/notes'], ['tasks', '/tasks'],
-    ['trips', '/trips'], ['itinerary', '/trips/goa/itinerary'],
+    ['trips', '/trips'], ['itinerary', '/trips/goa/itinerary'], ['trip-money', '/trips/goa/budget'],
   ]) {
     await page.goto(path)
     await expect(page.locator('main h1').first()).toBeVisible()
