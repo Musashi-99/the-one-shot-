@@ -47,7 +47,7 @@ export const demo = {
   ],
   tripItems: [
     { id: 'ti1', tripId: 'goa', dayIndex: 0, time: '11:00', title: 'Check in', type: 'stay', place: 'Calangute Beach, Goa', booked: true, order: 0, ...stamp },
-    { id: 'ti2', tripId: 'goa', dayIndex: 0, time: '17:00', title: 'Sunset at the fort', type: 'activity', place: 'Aguada Fort', booked: false, order: 1, ...stamp },
+    { id: 'ti2', tripId: 'goa', dayIndex: 0, time: '17:00', title: 'Sunset at the fort', type: 'activity', place: 'Aguada Fort', mapUrl: 'https://maps.app.goo.gl/example', booked: false, order: 1, ...stamp },
     { id: 'ti3', tripId: 'goa', dayIndex: 1, title: 'Beach day', type: 'activity', booked: false, order: 0, ...stamp },
   ],
   packing: [

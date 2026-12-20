@@ -9,6 +9,7 @@ import { parseCapture } from '../src/lib/parse'
 import { search } from '../src/lib/search'
 import { completeTask, dueCount, nextDay, todayView, upcoming } from '../src/lib/tasks'
 import { countdown, fromForeign, tripBudget, tripStatus } from '../src/lib/trips'
+import { mapLink, readMapPaste } from '../src/lib/places'
 import { fingerprint, mergeCopies } from '../src/db/merge'
 import { emptyTables, type Rec, type Settings, type Task, type Trip } from '../src/lib/types'
 
@@ -101,6 +102,19 @@ describe('repeat logic', () => {
     expect(ics).toContain('DTSTART:20261221T130000Z')
     expect(ics).toContain('SUMMARY:Call\\, Ravi')
     expect(taskICS(task({ dueAt: makeTs(2026, 12, 31) }), NOW)).toContain('DTEND;VALUE=DATE:20270101')
+  })
+})
+
+describe('places from Google Maps', () => {
+  it('reads a shared link and its name', () => {
+    expect(readMapPaste('Reiek Peak\nhttps://maps.app.goo.gl/AbC1')).toEqual({ url: 'https://maps.app.goo.gl/AbC1', name: 'Reiek Peak' })
+    expect(readMapPaste('https://www.google.com/maps/place/Solomon%27s+Temple/@23.7,92.7,17z').name).toBe("Solomon's Temple")
+    expect(readMapPaste('maps.app.goo.gl/AbC1').url).toBe('https://maps.app.goo.gl/AbC1')
+    expect(readMapPaste('just a name')).toEqual({})
+  })
+  it('only ever opens web addresses', () => {
+    expect(mapLink({ mapUrl: 'javascript:alert(1)' })).toBeUndefined()
+    expect(mapLink({ place: 'Reiek' })).toContain('query=Reiek')
   })
 })
 

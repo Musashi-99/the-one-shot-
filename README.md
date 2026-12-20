@@ -36,7 +36,8 @@ No server of its own and no tracking. Sync between your devices is optional.
 - Weekly review on Sundays
 
 ### Trips
-- Day-by-day itinerary with map links
+- Day-by-day places: paste a Google Maps link, tap **Go**, tick it off when visited
+- Today's places shown on the home screen while you travel
 - Packing lists and bookings
 - Each trip has its own money: add to it, spend from it, and see what you can spend per day
 - Foreign currency entries with a rupee value

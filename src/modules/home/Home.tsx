@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { DAY_MS, dayFromISO, dayOf, fmtTime, istHour, relativeDay, weekday } from '../../lib/dates'
 import { inr, spanOf, sum, summarize, inPlan } from '../../lib/money'
+import { mapLink } from '../../lib/places'
 import { todayView } from '../../lib/tasks'
 import { countdown, tripBudget, tripStatus } from '../../lib/trips'
 import { APP_NAME } from '../../lib/types'
-import { updateSettings, useStore } from '../../db/store'
+import { save, updateSettings, useStore } from '../../db/store'
 import { canDictate, copyText } from '../../app/files'
 import { openCapture, toast } from '../../app/overlay'
 import { Checkbox, Progress, SearchButton, SettingsButton, Tile, useNow } from '../../app/ui'
@@ -39,6 +40,10 @@ export default function Home() {
     ? data.tripItems.filter((i) => i.tripId === active.id && i.dayIndex === today - dayFromISO(active.startDate)).sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
     : []
   const budget = active ? tripBudget(active, data.money, now) : null
+  // today's places while travelling; once they are all ticked, tomorrow's
+  const placesOn = (offset: number) => (active ? data.tripItems.filter((i) => i.tripId === active.id && i.dayIndex === today + offset - dayFromISO(active.startDate)).sort((a, b) => a.order - b.order) : [])
+  const offset = placesOn(0).some((i) => !i.visitedAt) || !placesOn(1).length ? 0 : 1
+  const places = placesOn(offset)
 
   const notes = data.notes.filter((n) => !n.archived).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 3)
 
@@ -209,6 +214,31 @@ export default function Home() {
             </div>
           )}
         </Link>
+      )}
+
+      {active && places.length > 0 && (
+        <section className="card mt-3">
+          <div className="flex items-center justify-between">
+            <h2 className="section-title">{offset ? "Tomorrow's places" : "Today's places"}</h2>
+            <Link className="see-all" to={`/trips/${active.id}/itinerary`}>See all →</Link>
+          </div>
+          <ul>
+            {places.map((place) => {
+              const link = mapLink(place)
+              return (
+                <li key={place.id} className="flex items-center gap-1">
+                  <Checkbox checked={Boolean(place.visitedAt)} label={`Visited ${place.title}`} onChange={() => void save('tripItems', { ...place, visitedAt: place.visitedAt ? undefined : Date.now() })} />
+                  <span className={`min-w-0 flex-1 truncate text-sm font-medium ${place.visitedAt ? 'text-muted line-through' : ''}`}>{place.title}</span>
+                  {link && (
+                    <a className="flex min-h-11 min-w-11 items-center justify-center text-sm font-semibold text-brand" href={link} target="_blank" rel="noopener noreferrer">
+                      Go<span className="sr-only"> to {place.title} in Maps</span>
+                    </a>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       )}
 
       {data.inbox.length > 0 && (

@@ -100,6 +100,9 @@ export interface TripItem extends Base {
   title: string
   type: ItemType
   place?: string
+  /** link pasted from Google Maps */
+  mapUrl?: string
+  visitedAt?: number
   notes?: string
   costPaise?: number
   booked: boolean

@@ -38,7 +38,7 @@ export default function TripDetail() {
   async function duplicate(source: Trip) {
     const copy = newId()
     await save('trips', { ...source, id: copy, createdAt: undefined, name: `${source.name} (copy)` })
-    await save('tripItems', ...data.tripItems.filter((i) => i.tripId === source.id).map((i) => ({ ...i, id: newId(), tripId: copy, booked: false })))
+    await save('tripItems', ...data.tripItems.filter((i) => i.tripId === source.id).map((i) => ({ ...i, id: newId(), tripId: copy, booked: false, visitedAt: undefined })))
     await save('packing', ...data.packing.filter((i) => i.tripId === source.id).map((i) => ({ ...i, id: newId(), tripId: copy, packed: false })))
     setSheet(null)
     void navigate(`/trips/${copy}`)
@@ -71,7 +71,7 @@ export default function TripDetail() {
       <nav aria-label="Trip sections" className="segmented mt-4 overflow-x-auto">
         {TABS.map((t) => (
           <Link key={t} to={`/trips/${trip.id}${t === 'overview' ? '' : `/${t}`}`} replace aria-current={tab === t ? 'page' : undefined} className="!flex-none capitalize">
-            {t === 'budget' ? 'money' : t}
+            {t === 'budget' ? 'money' : t === 'itinerary' ? 'places' : t}
           </Link>
         ))}
       </nav>
